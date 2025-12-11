@@ -299,6 +299,10 @@ class HidPlugin(private val activity: Activity): Plugin(activity) {
             activity.unregisterReceiver(permissionReceiver)
             permissionReceiver = null
         }
+        if (usbDetachReceiver != null) {
+            activity.unregisterReceiver(usbDetachReceiver)
+            usbDetachReceiver = null
+        }
 
         // Close all open devices
         for (device in connectedDevices.values) {

@@ -223,18 +223,38 @@ class HidPlugin(private val activity: Activity): Plugin(activity) {
                         val device = intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE)
                         val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
 
-                        Log.i(TAG, "Permission ${if (granted) "granted" else "denied"} for device ${device?.deviceName}")
-                        
-                        if (granted && device != null && pendingUsbDevice?.deviceName == device.deviceName) {
-                            createAndConnectDevice(pendingUsbDevice!!, pendingDevicePath!!, pendingInvoke!!)
-                        } else {
-                            pendingInvoke?.reject("Permission denied for USB device")
-                        }
-                        
-                        // Clear pending state
+                        val invoke = pendingInvoke
+                        val expectedPath = pendingDevicePath
+                        val expectedDevice = pendingUsbDevice
+
+                        // Clear pending state *first* to avoid re-use
                         pendingInvoke = null
                         pendingUsbDevice = null
                         pendingDevicePath = null
+
+                        if (invoke == null) {
+                            // Nothing waiting – just log and bail
+                            Log.w(TAG, "USB permission broadcast but no pending invoke")
+                            return
+                        }
+
+                        if (!granted || device == null) {
+                            Log.i(TAG, "USB permission DENIED for ${device?.deviceName ?: "unknown device"}")
+                            invoke.reject("Permission denied for USB device")
+                            return
+                        }
+
+                        if (expectedDevice == null || device.deviceName != expectedDevice.deviceName) {
+                            Log.w(
+                                TAG,
+                                "USB permission for unexpected device ${device.deviceName} " +
+                                "(expected=${expectedDevice?.deviceName})"
+                            )
+                            invoke.reject("USB permission for unexpected device")
+                            return
+                        }
+
+                        createAndConnectDevice(expectedDevice!!, expectedPath!!, invoke!!)
                     }
                 }
             }
@@ -251,15 +271,24 @@ class HidPlugin(private val activity: Activity): Plugin(activity) {
     }
     
     private fun requestPermission(device: UsbDevice) {
-        val permissionIntent = PendingIntent.getBroadcast(
-            activity, 0, 
-            Intent(ACTION_USB_PERMISSION),
+        val intent = Intent(ACTION_USB_PERMISSION).apply {
+            setPackage(activity.packageName)   // <-- REQUIRED on Android 12+
+        }
+
+        val flags =
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_MUTABLE
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             } else {
-                PendingIntent.FLAG_IMMUTABLE
+                PendingIntent.FLAG_UPDATE_CURRENT
             }
+
+        val permissionIntent = PendingIntent.getBroadcast(
+            activity,
+            0,
+            intent,
+            flags
         )
+
         usbManager.requestPermission(device, permissionIntent)
         Log.i(TAG, "Permission requested for device: ${device.deviceName}")
     }

@@ -6,8 +6,6 @@ Uses hidapi-rs on MacOS, Windows and Linux.
 
 Uses Android UsbManager on Android.
 
-⚠️ **Warning: Work in Progress** ⚠️
-
 **Features:**
 
 *   Enumerate devices

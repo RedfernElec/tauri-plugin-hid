@@ -79,4 +79,12 @@ if(myDevice) {
 }
 ```
 
+### Reading Large Reports
+
+If your device sends reports larger than 64 bytes (e.g., 960 bytes), you can specify the buffer size:
+
+```typescript
+const data = await device.read(1000, 1024); // timeout, buffer size
+```
+
 An example Vue app is also included in ```examples/tauri-plugin-hid-vue-example```.

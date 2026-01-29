@@ -131,10 +131,11 @@ export class HidDevice {
    * console.log("Received data:", Array.from(view));
    * ```
    */
-  async read(timeout: number = 0): Promise<ArrayBuffer> {
+  async read(timeout: number = 0, size: number = 64): Promise<ArrayBuffer> {
     let result = await invoke<ArrayBuffer>('plugin:hid|read', {
       path: this.path,
-      timeout: timeout
+      timeout: timeout,
+      size: size
     });
     return result
   }

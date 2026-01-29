@@ -40,7 +40,9 @@ pub(crate) async fn write<R: Runtime>(
 pub(crate) async fn read<R: Runtime>(
     app: AppHandle<R>,
     path: &str,
-    timeout: i32
+    timeout: i32,
+    size: Option<usize>,
 ) -> Result<Vec<u8>> {
-    app.hid().read(path, timeout)
+    let buffer_size = size.unwrap_or(64);
+    app.hid().read(path, timeout, buffer_size)
 }

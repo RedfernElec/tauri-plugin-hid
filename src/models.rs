@@ -37,6 +37,7 @@ pub struct CloseArgs {
 pub struct ReadArgs {
     pub path: String,
     pub timeout: i32,
+    pub size: Option<usize>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]

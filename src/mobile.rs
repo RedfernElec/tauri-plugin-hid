@@ -64,12 +64,12 @@ impl<R: Runtime> Hid<R> {
             .map_err(Error::PluginInvoke)
     }
 
-    pub fn read(&self, path: &str, mut timeout: i32) -> crate::Result<Vec<u8>> {
-        // For compatibility with HIDAPI (where -1 means blocking read and 0 means return immediately) 
+    pub fn read(&self, path: &str, mut timeout: i32, size: usize) -> crate::Result<Vec<u8>> {
+        // For compatibility with HIDAPI
         if timeout == 0 {
-            timeout = 1;    // 1ms is closest to HIDAPI's non-blocking read
+            timeout = 1; 
         } else if timeout < 0 {
-            timeout = 0;    // Wait indefinitely
+            timeout = 0; 
         }
 
         let result = self
@@ -79,10 +79,12 @@ impl<R: Runtime> Hid<R> {
                 ReadArgs {
                     path: path.to_string(),
                     timeout,
+                    size: Some(size), // Enviamos o tamanho solicitado para o plugin mobile
                 },
             )
             .map_err(Error::PluginInvoke)?;
-        // Convert signed bytes to unsigned bytes for Android
+            
+        // ... resto da lógica de conversão de bytes ...
         let data: Vec<u8> = result
             .data
             .iter()
